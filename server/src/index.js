@@ -1,21 +1,26 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+const db = require('./config/db');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 
-// Import routes (optional, if you want to use your products route)
-const productRoutes = require('./routes/products');
-app.use('/api/products', productRoutes);
-
-app.get('/', (req, res) => {
-  res.send('Shopease Server is running!');
+app.get('/api/health', async (req, res) => {
+  try {
+    await db.query('SELECT 1');
+    res.json({ success: true, message: 'LEIA API and MySQL database connected' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Database connection failed' });
+  }
 });
 
+app.use('/api/incidents', require('./routes/incidents'));
+
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`LEIA server running on http://localhost:${PORT}`);
 });
